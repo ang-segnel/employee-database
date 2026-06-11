@@ -1,0 +1,387 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+.wrap{padding:1rem 0;font-family:var(--font-sans)}
+.tabs{display:flex;gap:4px;margin-bottom:1.25rem;border-bottom:0.5px solid var(--color-border-tertiary);padding-bottom:0}
+.tab{padding:6px 14px;font-size:13px;cursor:pointer;border:none;background:none;color:var(--color-text-secondary);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab.active{color:var(--color-text-primary);border-bottom-color:var(--color-text-primary);font-weight:500}
+.pane{display:none}.pane.active{display:block}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:1rem;align-items:center}
+.toolbar input[type=text]{flex:1;min-width:160px}
+.toolbar select{min-width:120px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin-bottom:1.25rem}
+.sc{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:.75rem 1rem}
+.sl{font-size:12px;color:var(--color-text-secondary);margin-bottom:3px}
+.sv{font-size:21px;font-weight:500;color:var(--color-text-primary)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1rem 1.25rem;cursor:pointer;transition:border-color .15s}
+.card:hover{border-color:var(--color-border-secondary)}
+.card.sel{border:1.5px solid #378ADD}
+.av{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:500;font-size:13px;margin-bottom:10px}
+.en{font-size:15px;font-weight:500;color:var(--color-text-primary)}
+.er{font-size:13px;color:var(--color-text-secondary);margin-top:2px}
+.emeta{margin-top:8px;font-size:12px;color:var(--color-text-tertiary);display:flex;flex-direction:column;gap:3px}
+.emeta span{display:flex;align-items:center;gap:5px}
+.sal{font-size:13px;font-weight:500;color:var(--color-text-primary);margin-top:6px}
+.badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:var(--border-radius-md);margin-top:7px}
+.be{background:#E6F1FB;color:#185FA5}.bm{background:#EEEDFE;color:#534AB7}.bh{background:#EAF3DE;color:#3B6D11}.bf{background:#FAEEDA;color:#854F0B}.bo{background:#FAECE7;color:#993C1D}
+.detail{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1.25rem;margin-top:1.25rem;display:none}
+.detail.open{display:block}
+.dh{display:flex;align-items:center;gap:14px;margin-bottom:1rem}
+.dav{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:500;font-size:17px}
+.drows{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;font-size:13px}
+.dr{display:flex;flex-direction:column;gap:2px}
+.drl{color:var(--color-text-secondary);font-size:12px}
+.drv{color:var(--color-text-primary)}
+.arow{display:flex;gap:8px;margin-top:1rem;flex-wrap:wrap}
+.addform{background:var(--color-background-secondary);border-radius:var(--border-radius-lg);padding:1.25rem;margin-top:1.25rem;display:none}
+.addform.open{display:block}
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.fg input,.fg select{width:100%}
+.st{font-size:12px;font-weight:500;color:var(--color-text-secondary);margin-bottom:.75rem;letter-spacing:.04em}
+.nr{color:var(--color-text-secondary);font-size:14px;padding:1.5rem 0;text-align:center}
+.org-canvas{overflow-x:auto;padding-bottom:1rem}
+svg.org text{font-family:var(--font-sans)}
+.exp-row{display:flex;gap:8px;align-items:center;margin-bottom:1rem;flex-wrap:wrap}
+</style>
+
+<div class="wrap">
+<h2 class="sr-only">Employee profile database with salary fields, org chart, and CSV export</h2>
+<div class="tabs">
+  <button class="tab active" onclick="showTab('roster')"><i class="ti ti-users" aria-hidden="true" style="font-size:15px;margin-right:4px"></i>Roster</button>
+  <button class="tab" onclick="showTab('org')"><i class="ti ti-hierarchy-2" aria-hidden="true" style="font-size:15px;margin-right:4px"></i>Org chart</button>
+  <button class="tab" onclick="showTab('salary')"><i class="ti ti-chart-bar" aria-hidden="true" style="font-size:15px;margin-right:4px"></i>Salary</button>
+</div>
+
+<div id="pane-roster" class="pane active">
+  <div class="stats" id="stats"></div>
+  <div class="toolbar">
+    <input type="text" id="search" placeholder="Search name, role, department…" oninput="render()">
+    <select id="df" onchange="render()"><option value="">All departments</option><option>Engineering</option><option>Marketing</option><option>HR</option><option>Finance</option><option>Operations</option></select>
+    <select id="sf" onchange="render()"><option value="">All statuses</option><option>Active</option><option>On leave</option><option>Remote</option></select>
+    <button onclick="toggleAdd()"><i class="ti ti-plus" aria-hidden="true"></i> Add</button>
+    <button onclick="exportCSV()"><i class="ti ti-download" aria-hidden="true"></i> Export CSV</button>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="detail" id="detail"></div>
+  <div class="addform" id="addform">
+    <p class="st">New employee</p>
+    <div class="fg">
+      <input type="text" id="fn" placeholder="Full name">
+      <input type="text" id="fr" placeholder="Job title">
+      <select id="fd"><option value="">Department</option><option>Engineering</option><option>Marketing</option><option>HR</option><option>Finance</option><option>Operations</option></select>
+      <select id="fst"><option value="">Status</option><option>Active</option><option>On leave</option><option>Remote</option></select>
+      <input type="email" id="fe" placeholder="Email">
+      <input type="text" id="fl" placeholder="Location">
+      <input type="text" id="fsd" placeholder="Start date (YYYY-MM-DD)">
+      <input type="text" id="fm" placeholder="Manager name">
+      <input type="number" id="fsal" placeholder="Salary (USD)" min="0">
+      <select id="fband"><option value="">Pay band</option><option>IC1</option><option>IC2</option><option>IC3</option><option>IC4</option><option>M1</option><option>M2</option><option>M3</option></select>
+    </div>
+    <div style="display:flex;gap:8px"><button onclick="addEmp()">Save</button><button onclick="toggleAdd()">Cancel</button></div>
+  </div>
+</div>
+
+<div id="pane-org" class="pane">
+  <div class="toolbar" style="margin-bottom:.75rem">
+    <select id="org-root" onchange="drawOrg()"><option value="">All — top-down</option></select>
+  </div>
+  <div class="org-canvas" id="org-canvas"></div>
+</div>
+
+<div id="pane-salary" class="pane">
+  <div class="exp-row">
+    <select id="sal-dept" onchange="drawSalary()"><option value="">All departments</option><option>Engineering</option><option>Marketing</option><option>HR</option><option>Finance</option><option>Operations</option></select>
+    <button onclick="exportCSV()"><i class="ti ti-download" aria-hidden="true"></i> Export CSV</button>
+  </div>
+  <div class="stats" id="sal-stats"></div>
+  <div id="sal-chart" style="margin-top:1rem"></div>
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const AC={Engineering:['#E6F1FB','#185FA5'],Marketing:['#EEEDFE','#534AB7'],HR:['#EAF3DE','#3B6D11'],Finance:['#FAEEDA','#854F0B'],Operations:['#FAECE7','#993C1D']};
+const BC={Engineering:'be',Marketing:'bm',HR:'bh',Finance:'bf',Operations:'bo'};
+
+let emps=[
+  {id:1,name:'James Park',role:'VP Engineering',dept:'Engineering',status:'Active',email:'j.park@company.com',location:'San Francisco, CA',start:'2016-03-01',manager:'',salary:210000,band:'M3'},
+  {id:2,name:'Sarah Chen',role:'Senior Engineer',dept:'Engineering',status:'Active',email:'s.chen@company.com',location:'San Francisco, CA',start:'2019-04-10',manager:'James Park',salary:155000,band:'IC4'},
+  {id:3,name:'Marcus Williams',role:'Product Designer',dept:'Engineering',status:'Remote',email:'m.williams@company.com',location:'Austin, TX',start:'2021-07-22',manager:'Sarah Chen',salary:128000,band:'IC3'},
+  {id:4,name:'Emily Brooks',role:'Frontend Developer',dept:'Engineering',status:'Active',email:'e.brooks@company.com',location:'Portland, OR',start:'2023-01-09',manager:'Sarah Chen',salary:112000,band:'IC2'},
+  {id:5,name:'Ellen Cho',role:'VP Marketing',dept:'Marketing',status:'Active',email:'e.cho@company.com',location:'New York, NY',start:'2017-06-15',manager:'',salary:195000,band:'M3'},
+  {id:6,name:'Priya Nair',role:'Marketing Lead',dept:'Marketing',status:'Active',email:'p.nair@company.com',location:'New York, NY',start:'2020-02-14',manager:'Ellen Cho',salary:132000,band:'M1'},
+  {id:7,name:'Kwame Asante',role:'Brand Strategist',dept:'Marketing',status:'Remote',email:'k.asante@company.com',location:'Atlanta, GA',start:'2021-10-18',manager:'Priya Nair',salary:105000,band:'IC3'},
+  {id:8,name:'Nina Roy',role:'HR Director',dept:'HR',status:'Active',email:'n.roy@company.com',location:'Seattle, WA',start:'2018-09-01',manager:'',salary:175000,band:'M2'},
+  {id:9,name:'Aiko Tanaka',role:'HR Specialist',dept:'HR',status:'On leave',email:'a.tanaka@company.com',location:'Seattle, WA',start:'2022-03-05',manager:'Nina Roy',salary:92000,band:'IC2'},
+  {id:10,name:'Lena Frost',role:'CFO',dept:'Finance',status:'Active',email:'l.frost@company.com',location:'Chicago, IL',start:'2015-11-10',manager:'',salary:230000,band:'M3'},
+  {id:11,name:'David Okonkwo',role:'Financial Analyst',dept:'Finance',status:'Active',email:'d.okonkwo@company.com',location:'Chicago, IL',start:'2018-11-01',manager:'Lena Frost',salary:118000,band:'IC3'},
+  {id:12,name:'Carlos Mejía',role:'Operations Manager',dept:'Operations',status:'Active',email:'c.mejia@company.com',location:'Miami, FL',start:'2017-08-20',manager:'James Park',salary:140000,band:'M1'},
+];
+let selId=null,nextId=13;
+
+function ini(n){return n.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase()}
+function fmt(n){return '$'+n.toLocaleString()}
+
+function showTab(t){
+  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.textContent.toLowerCase().includes(t.slice(0,3))));
+  document.querySelectorAll('.pane').forEach(p=>p.classList.remove('active'));
+  document.getElementById('pane-'+t).classList.add('active');
+  if(t==='org')drawOrg();
+  if(t==='salary')drawSalary();
+}
+
+function filtered(){
+  const q=document.getElementById('search').value.toLowerCase();
+  const d=document.getElementById('df').value;
+  const s=document.getElementById('sf').value;
+  return emps.filter(e=>(!q||e.name.toLowerCase().includes(q)||e.role.toLowerCase().includes(q)||e.dept.toLowerCase().includes(q))&&(!d||e.dept===d)&&(!s||e.status===s));
+}
+
+function renderStats(){
+  const tot=emps.length,act=emps.filter(e=>e.status==='Active').length,rem=emps.filter(e=>e.status==='Remote').length;
+  const avg=Math.round(emps.reduce((a,e)=>a+e.salary,0)/emps.length);
+  document.getElementById('stats').innerHTML=[['Total',tot],['Active',act],['Remote',rem],['Avg salary',fmt(avg)]].map(([l,v])=>`<div class="sc"><div class="sl">${l}</div><div class="sv">${v}</div></div>`).join('');
+}
+
+function render(){
+  renderStats();
+  const list=filtered();
+  const g=document.getElementById('grid');
+  if(!list.length){g.innerHTML='<div class="nr"><i class="ti ti-search" style="font-size:20px"></i><br>No employees found</div>';return}
+  g.innerHTML=list.map(e=>{
+    const ac=AC[e.dept]||['#F1EFE8','#5F5E5A'];
+    return `<div class="card${selId===e.id?' sel':''}" onclick="sel(${e.id})">
+      <div class="av" style="background:${ac[0]};color:${ac[1]}">${ini(e.name)}</div>
+      <div class="en">${e.name}</div><div class="er">${e.role}</div>
+      <div class="sal">${fmt(e.salary)} <span style="font-size:11px;font-weight:400;color:var(--color-text-tertiary)">${e.band}</span></div>
+      <div class="emeta"><span><i class="ti ti-map-pin" style="font-size:12px" aria-hidden="true"></i>${e.location}</span><span><i class="ti ti-circle-dot" style="font-size:12px" aria-hidden="true"></i>${e.status}</span></div>
+      <span class="badge ${BC[e.dept]||''}">${e.dept}</span></div>`;
+  }).join('');
+}
+
+function sel(id){
+  if(selId===id){selId=null;document.getElementById('detail').className='detail';render();return}
+  selId=id;render();
+  const e=emps.find(x=>x.id===id);
+  const ac=AC[e.dept]||['#F1EFE8','#5F5E5A'];
+  const p=document.getElementById('detail');
+  p.className='detail open';
+  p.innerHTML=`<div class="dh"><div class="dav" style="background:${ac[0]};color:${ac[1]}">${ini(e.name)}</div>
+    <div><div style="font-size:17px;font-weight:500;color:var(--color-text-primary)">${e.name}</div>
+    <div style="font-size:13px;color:var(--color-text-secondary)">${e.role}</div>
+    <span class="badge ${BC[e.dept]||''}">${e.dept}</span></div></div>
+  <div class="drows">
+    <div class="dr"><span class="drl">Email</span><span class="drv">${e.email}</span></div>
+    <div class="dr"><span class="drl">Location</span><span class="drv">${e.location}</span></div>
+    <div class="dr"><span class="drl">Status</span><span class="drv">${e.status}</span></div>
+    <div class="dr"><span class="drl">Start date</span><span class="drv">${e.start}</span></div>
+    <div class="dr"><span class="drl">Manager</span><span class="drv">${e.manager||'—'}</span></div>
+    <div class="dr"><span class="drl">Employee ID</span><span class="drv">#EMP-${String(e.id).padStart(4,'0')}</span></div>
+    <div class="dr"><span class="drl">Salary</span><span class="drv" style="font-weight:500">${fmt(e.salary)}</span></div>
+    <div class="dr"><span class="drl">Pay band</span><span class="drv">${e.band}</span></div>
+  </div>
+  <div class="arow">
+    <button onclick="removeEmp(${e.id})"><i class="ti ti-trash" aria-hidden="true"></i> Remove</button>
+    <button onclick="sendPrompt('Draft a compensation review for ${e.name}, ${e.role} at ${fmt(e.salary)} in ${e.dept}')">Comp review ↗</button>
+    <button onclick="sendPrompt('Generate a performance review template for ${e.name}, ${e.role} in ${e.dept}')">Perf review ↗</button>
+  </div>`;
+}
+
+function removeEmp(id){
+  emps=emps.filter(e=>e.id!==id);selId=null;
+  document.getElementById('detail').className='detail';
+  render();if(salChart)drawSalary();
+}
+
+function toggleAdd(){
+  const f=document.getElementById('addform');
+  f.className=f.className.includes('open')?'addform':'addform open';
+}
+
+function addEmp(){
+  const g=id=>document.getElementById(id).value.trim();
+  const name=g('fn'),role=g('fr'),dept=document.getElementById('fd').value;
+  if(!name||!role||!dept){alert('Name, role and department required');return}
+  const sal=parseInt(document.getElementById('fsal').value)||0;
+  emps.push({id:nextId++,name,role,dept,status:document.getElementById('fst').value||'Active',
+    email:g('fe')||'—',location:g('fl')||'—',start:g('fsd')||'—',manager:g('fm')||'',
+    salary:sal,band:document.getElementById('fband').value||'IC1'});
+  ['fn','fr','fe','fl','fsd','fm','fsal'].forEach(i=>document.getElementById(i).value='');
+  ['fd','fst','fband'].forEach(i=>document.getElementById(i).value='');
+  toggleAdd();render();
+  const sel=document.getElementById('org-root');
+  sel.innerHTML='<option value="">All — top-down</option>'+emps.map(e=>`<option>${e.name}</option>`).join('');
+}
+
+function exportCSV(){
+  const hdr=['ID','Name','Role','Department','Status','Email','Location','Start Date','Manager','Salary','Band'];
+  const rows=emps.map(e=>[`EMP-${String(e.id).padStart(4,'0')}`,e.name,e.role,e.dept,e.status,e.email,e.location,e.start,e.manager,e.salary,e.band]);
+  const csv=[hdr,...rows].map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download='employees.csv';a.click();
+}
+
+function buildTree(rootName){
+  const byMgr={};
+  emps.forEach(e=>{
+    const m=e.manager||'__root__';
+    if(!byMgr[m])byMgr[m]=[];
+    byMgr[m].push(e);
+  });
+  function walk(name,x,y,bw){
+    const e=emps.find(x=>x.name===name);
+    const children=(byMgr[name]||[]);
+    const nodeW=130,nodeH=52,hgap=16,vgap=60;
+    let subtreeW=nodeW;
+    if(children.length){
+      const cws=children.map(c=>walk(c.name,0,0,bw).w);
+      subtreeW=Math.max(nodeW,cws.reduce((a,b)=>a+b,0)+(children.length-1)*hgap);
+    }
+    return{e,x,y,w:subtreeW,children,nodeW,nodeH,hgap,vgap};
+  }
+  function layout(node,ox,oy){
+    node.x=ox+node.w/2-node.nodeW/2;node.y=oy;
+    let cx=ox;
+    node.children.forEach(c=>{
+      const child=node._childNodes.find(n=>n.e.name===c.name);
+      layout(child,cx,oy+node.nodeH+node.vgap);
+      cx+=child.w+node.hgap;
+    });
+  }
+  if(rootName){
+    const root=walk(rootName,0,0,0);
+    root._childNodes=(byMgr[rootName]||[]).map(c=>buildFullNode(c.name,byMgr,walk));
+    layoutNode(root,20,20);
+    return root;
+  }
+  const tops=emps.filter(e=>!e.manager);
+  return tops.map((t,i)=>{
+    const n=buildFullNode(t.name,byMgr,walk);
+    return n;
+  });
+}
+
+function buildFullNode(name,byMgr,walk){
+  const e=emps.find(x=>x.name===name);
+  const children=(byMgr[name]||[]).map(c=>buildFullNode(c.name,byMgr,walk));
+  const nodeW=130,nodeH=52,hgap=16,vgap=64;
+  let subtreeW=nodeW;
+  if(children.length){
+    const cws=children.map(c=>c.w);
+    subtreeW=Math.max(nodeW,cws.reduce((a,b)=>a+b,0)+(children.length-1)*hgap);
+  }
+  return{e,w:subtreeW,children,nodeW,nodeH,hgap,vgap,_childNodes:children};
+}
+
+function layoutNode(node,ox,oy){
+  node.x=ox+(node.w-node.nodeW)/2;node.y=oy;
+  let cx=ox;
+  node._childNodes.forEach(c=>{
+    layoutNode(c,cx,oy+node.nodeH+node.vgap);
+    cx+=c.w+node.hgap;
+  });
+}
+
+function collectNodes(node,arr=[]){
+  arr.push(node);
+  (node._childNodes||[]).forEach(c=>collectNodes(c,arr));
+  return arr;
+}
+
+function collectEdges(node,arr=[]){
+  (node._childNodes||[]).forEach(c=>{
+    arr.push({px:node.x+node.nodeW/2,py:node.y+node.nodeH,cx:c.x+c.nodeW/2,cy:c.y});
+    collectEdges(c,arr);
+  });
+  return arr;
+}
+
+function drawOrg(){
+  const rv=document.getElementById('org-root').value;
+  let roots;
+  if(rv){
+    const n=buildFullNode(rv,buildByMgr(),null);
+    layoutNode(n,20,20);
+    roots=[n];
+  } else {
+    const byMgr=buildByMgr();
+    roots=emps.filter(e=>!e.manager).map(t=>{const n=buildFullNode(t.name,byMgr,null);layoutNode(n,0,0);return n;});
+    let cx=20;
+    roots.forEach(r=>{layoutNode(r,cx,20);cx+=r.w+30;});
+  }
+  const allNodes=roots.flatMap(r=>collectNodes(r));
+  const allEdges=roots.flatMap(r=>collectEdges(r));
+  const maxX=Math.max(...allNodes.map(n=>n.x+n.nodeW))+20;
+  const maxY=Math.max(...allNodes.map(n=>n.y+n.nodeH))+20;
+  const W=Math.max(680,maxX);const H=maxY;
+
+  let svg=`<svg class="org" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="font-family:var(--font-sans)">
+  <defs><marker id="oa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="var(--color-border-secondary)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>`;
+  allEdges.forEach(e=>{
+    const my=(e.py+e.cy)/2;
+    svg+=`<path d="M${e.px},${e.py} C${e.px},${my} ${e.cx},${my} ${e.cx},${e.cy}" fill="none" stroke="var(--color-border-secondary)" stroke-width="0.5" marker-end="url(#oa)"/>`;
+  });
+  allNodes.forEach(n=>{
+    const ac=AC[n.e.dept]||['#F1EFE8','#5F5E5A'];
+    const bx=n.x,by=n.y,bw=n.nodeW,bh=n.nodeH;
+    svg+=`<g style="cursor:pointer" onclick="selFromOrg(${n.e.id})">
+      <rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="8" fill="${ac[0]}" stroke="${ac[1]}" stroke-width="0.5" stroke-opacity="0.4"/>
+      <circle cx="${bx+18}" cy="${by+bh/2}" r="10" fill="${ac[1]}" fill-opacity="0.15"/>
+      <text x="${bx+18}" y="${by+bh/2}" text-anchor="middle" dominant-baseline="central" font-size="9" font-weight="500" fill="${ac[1]}">${ini(n.e.name)}</text>
+      <text x="${bx+32}" y="${by+18}" font-size="11" font-weight="500" fill="${ac[1]}">${n.e.name.split(' ')[0]}</text>
+      <text x="${bx+32}" y="${by+32}" font-size="10" fill="${ac[1]}" opacity="0.7">${n.e.role.length>16?n.e.role.slice(0,14)+'…':n.e.role}</text>
+    </g>`;
+  });
+  svg+='</svg>';
+  document.getElementById('org-canvas').innerHTML=svg;
+}
+
+function buildByMgr(){
+  const byMgr={};
+  emps.forEach(e=>{const m=e.manager||'';if(!byMgr[m])byMgr[m]=[];byMgr[m].push(e);});
+  return byMgr;
+}
+
+function selFromOrg(id){
+  showTab('roster');
+  setTimeout(()=>sel(id),50);
+}
+
+let salChart=null;
+function drawSalary(){
+  const dept=document.getElementById('sal-dept').value;
+  const list=dept?emps.filter(e=>e.dept===dept):emps;
+  const avg=Math.round(list.reduce((a,e)=>a+e.salary,0)/list.length);
+  const max=Math.max(...list.map(e=>e.salary));
+  const min=Math.min(...list.map(e=>e.salary));
+  document.getElementById('sal-stats').innerHTML=[['Employees',list.length],['Avg salary',fmt(avg)],['Highest',fmt(max)],['Lowest',fmt(min)]].map(([l,v])=>`<div class="sc"><div class="sl">${l}</div><div class="sv">${v}</div></div>`).join('');
+  const sorted=[...list].sort((a,b)=>b.salary-a.salary);
+  const labels=sorted.map(e=>e.name.split(' ')[0]+' '+e.name.split(' ')[1][0]+'.');
+  const data=sorted.map(e=>e.salary);
+  const colors=sorted.map(e=>(AC[e.dept]||['#E6F1FB','#185FA5'])[1]);
+  const h=document.getElementById('sal-chart');
+  h.innerHTML=`<div style="position:relative;width:100%;height:${Math.max(240,sorted.length*38+60)}px"><canvas id="schart" role="img" aria-label="Bar chart of employee salaries sorted highest to lowest">${sorted.map(e=>e.name+': '+fmt(e.salary)).join(', ')}</canvas></div>`;
+  if(salChart){salChart.destroy();salChart=null}
+  const isDark=matchMedia('(prefers-color-scheme: dark)').matches;
+  const gridColor=isDark?'rgba(255,255,255,0.08)':'rgba(0,0,0,0.07)';
+  const tickColor=isDark?'#9c9a92':'#73726c';
+  salChart=new Chart(document.getElementById('schart'),{
+    type:'bar',
+    data:{labels,datasets:[{label:'Salary',data,backgroundColor:colors,borderRadius:4}]},
+    options:{
+      indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' '+fmt(ctx.raw)}}},
+      scales:{
+        x:{ticks:{color:tickColor,callback:v=>'$'+Math.round(v/1000)+'k'},grid:{color:gridColor},border:{display:false}},
+        y:{ticks:{color:tickColor,font:{size:12}},grid:{display:false},border:{display:false}}
+      }
+    }
+  });
+}
+
+const orgSel=document.getElementById('org-root');
+orgSel.innerHTML='<option value="">All — top-down</option>'+emps.map(e=>`<option>${e.name}</option>`).join('');
+render();
+</script>
